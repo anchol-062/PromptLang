@@ -21,3 +21,12 @@ cd prompt-lang
 python -m venv venv
 source venv/bin/activate  # or venv\Scripts\activate on Windows
 pip install -r requirements.txt
+```
+## Usage
+
+```bash
+python -m transpiler.main examples/hello_world.promptl
+```
+## Contributing
+
+Contributions are welcome!
