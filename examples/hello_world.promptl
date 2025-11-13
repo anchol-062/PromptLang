@@ -1,0 +1,8 @@
+# examples/hello_world.promptl
+
+agent helper role=assistant
+task greet_user
+    input name from user
+    ask helper to generate greeting for name
+    output greeting
+end task
