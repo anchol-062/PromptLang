@@ -1,0 +1,26 @@
+# Auto-detect text files and normalize line endings
+* text=auto eol=lf
+
+# Ensure Python files always use LF
+*.py text eol=lf
+
+# Treat documentation as UTF-8 text
+*.md text eol=lf
+*.txt text eol=lf
+
+# Enforce LF for shell and config scripts
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+
+# Keep binary files untouched
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+
+# Linguist overrides for GitHub language stats
+*.promptl linguist-language=PromptLang
