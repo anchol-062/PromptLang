@@ -16,7 +16,7 @@ This project aims to make AI-assisted coding **structured, composable, and verif
 ## Installation
 
 ```bash
-git clone https://github.com/<yourusername>/prompt-lang.git
+git clone <repository_url>
 cd prompt-lang
 python -m venv venv
 source venv/bin/activate  # or venv\Scripts\activate on Windows
