@@ -63,7 +63,6 @@ class Tokenizer:
 
             # Values
             (r"[0-9]+", "NUMBER"),
-            (r"\".*?\"", "STRING"),
 
             # Identifiers
             (r"[A-Za-z_][A-Za-z0-9_]*", "IDENTIFIER"),
@@ -83,8 +82,21 @@ class Tokenizer:
         length = len(text)
 
         while self.pos < length:
+            ch = text[self.pos]
+
+            # ---------------------------------------------------------
+            # 1. Handle string literals with dedicated scan_string()
+            # ---------------------------------------------------------
+            if ch == '"':
+                token = self.scan_string()
+                self.tokens.append(token)
+                continue
+
             match_found = False
 
+            # ---------------------------------------------------------
+            # 2. Regex-driven token scanning
+            # ---------------------------------------------------------
             for regex, tag in self.rules:
                 match = regex.match(text, self.pos)
                 if match:
@@ -155,3 +167,50 @@ class Tokenizer:
         if self.peek().type == token_type:
             return self.advance()
         return None
+
+    def scan_string(self):
+        """
+        Scan string literal supporting escape sequences.
+        """
+        start_line = self.line
+        start_col = self.col
+
+        self.pos += 1  # skip opening quote
+        self.col += 1
+
+        chars = []
+        text = self.text
+        length = len(text)
+
+        while self.pos < length:
+            ch = text[self.pos]
+
+            if ch == "\\":
+                # Escape sequence
+                if self.pos + 1 >= length:
+                    raise SyntaxError(f"Unfinished escape at {self.line}:{self.col}")
+
+                nxt = text[self.pos + 1]
+                escapes = {
+                    "n": "\n",
+                    "t": "\t",
+                    "\"": "\"",
+                    "\\": "\\",
+                }
+                chars.append(escapes.get(nxt, nxt))  # unknown escapes = literal
+                self.pos += 2
+                self.col += 2
+                continue
+
+            if ch == "\"":
+                # closing quote
+                self.pos += 1
+                self.col += 1
+                return Token("STRING", "".join(chars), start_line, start_col)
+
+            # Normal character
+            chars.append(ch)
+            self.pos += 1
+            self.col += 1
+
+        raise SyntaxError(f"Unterminated string literal at {start_line}:{start_col}")
