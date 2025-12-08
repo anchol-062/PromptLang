@@ -1,3 +1,4 @@
+# ast_nodes.py
 from dataclasses import dataclass
 from typing import List, Optional, Any
 
@@ -8,6 +9,7 @@ from typing import List, Optional, Any
 class ASTNode:
     pass
 
+
 # -------------------------------
 # Program
 # -------------------------------
@@ -15,18 +17,21 @@ class ASTNode:
 class Program(ASTNode):
     statements: List[ASTNode]
 
+
 # -------------------------------
 # do "task" with key=value;
 # -------------------------------
 @dataclass
 class KeyValuePair(ASTNode):
     key: str
-    value: Any  # string, int, bool, etc.
+    value: Any  # string, int, bool, identifier, etc.
+
 
 @dataclass
 class DoStatement(ASTNode):
     action_string: str
     args: List[KeyValuePair]
+
 
 # -------------------------------
 # repeat N { ... }
@@ -35,3 +40,38 @@ class DoStatement(ASTNode):
 class RepeatStatement(ASTNode):
     count: int
     body: List[ASTNode]
+
+
+# -------------------------------
+# Expressions
+# -------------------------------
+@dataclass
+class Expression(ASTNode):
+    pass
+
+
+@dataclass
+class Literal(Expression):
+    value: Any
+
+
+@dataclass
+class Identifier(Expression):
+    name: str
+
+
+@dataclass
+class BinaryExpression(Expression):
+    left: Expression
+    operator: str
+    right: Expression
+
+
+# -------------------------------
+# if ... else ...
+# -------------------------------
+@dataclass
+class IfStatement(ASTNode):
+    condition: Expression
+    then_body: List[ASTNode]
+    else_body: Optional[List[ASTNode]] = None
