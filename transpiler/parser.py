@@ -1,3 +1,4 @@
+# parser.py
 from transpiler.tokenizer import Tokenizer
 from transpiler.ast_nodes import (
     Program,
@@ -7,31 +8,35 @@ from transpiler.ast_nodes import (
     BinaryExpression,
     Literal,
     Identifier,
-    IfStatement
+    IfStatement,
 )
+
 
 class Parser:
     """
-    PromptLang v0.1 Recursive-Descent Parser
+    PromptLang v0.2 Recursive-Descent Parser
+    Converts token stream → AST.
     """
 
     def __init__(self, tokenizer: Tokenizer):
-        self.tokens = tokenizer
+        self.tokens = tokenizer  # tokenizer also acts as cursor
 
     # -----------------------------------------------------
-    # Entry Point
+    # Public Entry Points
     # -----------------------------------------------------
     def parse(self):
+        """Parse a sequence of statements until EOF."""
         statements = []
 
         while self.tokens.peek().type != "EOF":
             stmt = self.parse_statement()
-            if stmt:
-                statements.append(stmt)
+            statements.append(stmt)
 
         return Program(statements)
 
-    parse_program = parse   # alias for tests
+    # Alias to maintain compatibility with older test code
+    def parse_program(self):
+        return self.parse()
 
     # -----------------------------------------------------
     # Statement Dispatcher
@@ -58,18 +63,16 @@ class Parser:
     def parse_do(self):
         self.tokens.expect("DO")
 
-        string_tok = self.tokens.expect("STRING")
-        args = []
+        action_tok = self.tokens.expect("STRING")
+        action_string = action_tok.value
 
+        args = []
         if self.tokens.match("WITH"):
             args = self.parse_key_value_list()
 
         self.tokens.expect("SEMICOLON")
 
-        return DoStatement(
-            action_string=string_tok.value,
-            args=args
-        )
+        return DoStatement(action_string=action_string, args=args)
 
     def parse_key_value_list(self):
         pairs = []
@@ -77,9 +80,9 @@ class Parser:
         key = self.tokens.expect("IDENTIFIER").value
         self.tokens.expect("ASSIGN")
         value = self.parse_value()
-
         pairs.append(KeyValuePair(key, value))
 
+        # Additional key=value, key=value ...
         while self.tokens.match("COMMA"):
             key = self.tokens.expect("IDENTIFIER").value
             self.tokens.expect("ASSIGN")
@@ -97,8 +100,16 @@ class Parser:
         if tok.type == "NUMBER":
             return int(self.tokens.advance().value)
 
+        if tok.type == "TRUE":
+            self.tokens.advance()
+            return True
+
+        if tok.type == "FALSE":
+            self.tokens.advance()
+            return False
+
         raise SyntaxError(
-            f"Expected a value but found '{tok.type}' at line {tok.line}"
+            f"Expected literal value but found '{tok.type}' at line {tok.line}"
         )
 
     # -----------------------------------------------------
@@ -108,36 +119,51 @@ class Parser:
         self.tokens.expect("REPEAT")
 
         count = int(self.tokens.expect("NUMBER").value)
+
         self.tokens.expect("LBRACE")
-
-        body = []
-        while self.tokens.peek().type != "RBRACE":
-            body.append(self.parse_statement())
-
+        body = self.parse_block_contents()
         self.tokens.expect("RBRACE")
 
-        return RepeatStatement(count, body)
+        return RepeatStatement(count=count, body=body)
 
-    # ------------------------------------------------------
-    # BLOCKS USED BY IF & REPEAT
-    # ------------------------------------------------------
+    # -----------------------------------------------------
+    # Block Parsing
+    # -----------------------------------------------------
     def parse_block(self):
         self.tokens.expect("LBRACE")
-        statements = []
-
-        while self.tokens.peek().type != "RBRACE":
-            statements.append(self.parse_statement())
-
+        body = self.parse_block_contents()
         self.tokens.expect("RBRACE")
-        return statements
+        return body
+
+    def parse_block_contents(self):
+        body = []
+        while self.tokens.peek().type not in ("RBRACE", "EOF"):
+            body.append(self.parse_statement())
+        return body
+
+    # -----------------------------------------------------
+    # IF / ELSE
+    # -----------------------------------------------------
+    def parse_if(self):
+        self.tokens.expect("IF")
+
+        condition = self.parse_expression()
+
+        then_body = self.parse_block()
+
+        else_body = None
+        if self.tokens.match("ELSE"):
+            else_body = self.parse_block()
+
+        return IfStatement(condition, then_body, else_body)
 
     # ------------------------------------------------------
-    # Expression Parsing
-    #
-    #  or
-    #    and
-    #      ==, !=
-    #        primary
+    # Expression Parsing (recursive descent)
+    # Precedence:
+    #   or
+    #   and
+    #   ==, !=
+    #   primary
     # ------------------------------------------------------
     def parse_expression(self):
         return self.parse_or()
@@ -187,22 +213,6 @@ class Parser:
             return Identifier(self.tokens.advance().value)
 
         raise SyntaxError(
-            f"Unexpected token in expression: {tok.type} "
+            f"Unexpected token in expression: '{tok.type}' "
             f"at line {tok.line}, col {tok.col}"
         )
-
-    # ------------------------------------------------------
-    # if <expr> { } else { }
-    # ------------------------------------------------------
-    def parse_if(self):
-        self.tokens.expect("IF")
-
-        condition = self.parse_expression()
-
-        then_body = self.parse_block()
-
-        else_body = None
-        if self.tokens.match("ELSE"):
-            else_body = self.parse_block()
-
-        return IfStatement(condition, then_body, else_body)
