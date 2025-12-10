@@ -1,4 +1,4 @@
-# parser.py
+# transpiler/parser.py
 from transpiler.tokenizer import Tokenizer
 from transpiler.ast_nodes import (
     Program,
@@ -9,13 +9,13 @@ from transpiler.ast_nodes import (
     Literal,
     Identifier,
     IfStatement,
+    VarStatement,
+    Assignment,
 )
-
 
 class Parser:
     """
-    PromptLang v0.2 Recursive-Descent Parser
-    Converts token stream → AST.
+    PromptLang v0.2 Recursive-Descent Parser with var/assignment support.
     """
 
     def __init__(self, tokenizer: Tokenizer):
@@ -52,6 +52,16 @@ class Parser:
 
         if tok.type == "IF":
             return self.parse_if()
+
+        if tok.type == "VAR":
+            return self.parse_var_declaration()
+
+        # assignment without 'var': IDENTIFIER ASSIGN ...
+        if tok.type == "IDENTIFIER":
+            # lookahead safely
+            next_idx = self.tokens.current + 1
+            if next_idx < len(self.tokens.tokens) and self.tokens.tokens[next_idx].type == "ASSIGN":
+                return self.parse_assignment()
 
         raise SyntaxError(
             f"Unexpected token '{tok.type}' at line {tok.line}, col {tok.col}"
@@ -108,9 +118,8 @@ class Parser:
             self.tokens.advance()
             return False
 
-        raise SyntaxError(
-            f"Expected literal value but found '{tok.type}' at line {tok.line}"
-        )
+        # allow expressions as values (identifiers / binary)
+        return self.parse_expression()
 
     # -----------------------------------------------------
     # repeat N { ... }
@@ -156,6 +165,27 @@ class Parser:
             else_body = self.parse_block()
 
         return IfStatement(condition, then_body, else_body)
+
+    # -----------------------------------------------------
+    # VAR declaration: var name = expr;
+    # -----------------------------------------------------
+    def parse_var_declaration(self):
+        self.tokens.expect("VAR")
+        name = self.tokens.expect("IDENTIFIER").value
+        self.tokens.expect("ASSIGN")
+        value = self.parse_expression()
+        self.tokens.expect("SEMICOLON")
+        return VarStatement(name=name, value=value)
+
+    # -----------------------------------------------------
+    # Assignment: name = expr;
+    # -----------------------------------------------------
+    def parse_assignment(self):
+        name = self.tokens.expect("IDENTIFIER").value
+        self.tokens.expect("ASSIGN")
+        value = self.parse_expression()
+        self.tokens.expect("SEMICOLON")
+        return Assignment(name=name, value=value)
 
     # ------------------------------------------------------
     # Expression Parsing (recursive descent)

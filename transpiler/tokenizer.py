@@ -58,6 +58,7 @@ class Tokenizer:
             (r"if\b", "IF"),
             (r"else\b", "ELSE"),
             (r"repeat\b", "REPEAT"),
+            (r"var\b", "VAR"),
             (r"true\b", "TRUE"),
             (r"false\b", "FALSE"),
 

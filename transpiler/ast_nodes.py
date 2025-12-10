@@ -1,4 +1,4 @@
-# ast_nodes.py
+# transpiler/ast_nodes.py
 from dataclasses import dataclass
 from typing import List, Optional, Any
 
@@ -41,6 +41,22 @@ class DoStatement(ASTNode):
 class RepeatStatement(ASTNode):
     count: int
     body: List[ASTNode]
+
+
+# -------------------------------
+# Variable / Assignment
+# -------------------------------
+@dataclass
+class VarStatement(ASTNode):
+    """Declaration: var name = expr;"""
+    name: str
+    value: Any  # Expression node or literal; parser will store Expression
+
+@dataclass
+class Assignment(ASTNode):
+    """Assignment to existing variable: name = expr;"""
+    name: str
+    value: Any  # Expression node or literal
 
 
 # -------------------------------
