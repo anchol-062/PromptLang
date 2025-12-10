@@ -7,6 +7,7 @@ from typing import List, Optional, Any
 # -------------------------------
 @dataclass
 class ASTNode:
+    """Base class for all AST nodes."""
     pass
 
 
@@ -24,7 +25,7 @@ class Program(ASTNode):
 @dataclass
 class KeyValuePair(ASTNode):
     key: str
-    value: Any  # string, int, bool, identifier, etc.
+    value: Any
 
 
 @dataclass
@@ -47,6 +48,7 @@ class RepeatStatement(ASTNode):
 # -------------------------------
 @dataclass
 class Expression(ASTNode):
+    """Base class for all expressions."""
     pass
 
 
