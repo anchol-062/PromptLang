@@ -202,7 +202,7 @@ class Parser:
 
     def parse_comparison(self):
         expr = self.parse_primary()
-        while self.tokens.peek().type in ("EQ", "NEQ"):
+        while self.tokens.peek().type in ("EQ", "NEQ", "LT", "GT", "LTE", "GTE"):
             op = self.tokens.advance().value
             right = self.parse_primary()
             expr = BinaryExpression(expr, op, right)

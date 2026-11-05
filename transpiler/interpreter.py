@@ -154,6 +154,14 @@ class Interpreter:
             return left_val == right_val
         if op == "!=":
             return left_val != right_val
+        if op == "<":
+            return left_val < right_val
+        if op == ">":
+            return left_val > right_val
+        if op == "<=":
+            return left_val <= right_val
+        if op == ">=":
+            return left_val >= right_val
 
         raise InterpreterError(f"Unsupported binary operator '{op}'")
 

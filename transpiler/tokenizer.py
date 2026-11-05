@@ -42,6 +42,10 @@ class Tokenizer:
             # Operators
             (r"==", "EQ"),
             (r"!=", "NEQ"),
+            (r"<=", "LTE"),
+            (r">=", "GTE"),
+            (r"<", "LT"),
+            (r">", "GT"),
             (r"=", "ASSIGN"),
             (r"and\b", "AND"),
             (r"or\b", "OR"),
