@@ -102,23 +102,9 @@ class Parser:
         return pairs
 
     def parse_value(self):
-        tok = self.tokens.peek()
-
-        if tok.type == "STRING":
-            return self.tokens.advance().value
-
-        if tok.type == "NUMBER":
-            return int(self.tokens.advance().value)
-
-        if tok.type == "TRUE":
-            self.tokens.advance()
-            return True
-
-        if tok.type == "FALSE":
-            self.tokens.advance()
-            return False
-
-        # allow expressions as values (identifiers / binary)
+        # Every value goes through the expression parser, so strings,
+        # numbers and booleans come back wrapped in Literal nodes,
+        # the same shape used everywhere else in the AST.
         return self.parse_expression()
 
     # -----------------------------------------------------
