@@ -2,7 +2,7 @@
 import unittest
 from transpiler.tokenizer import Tokenizer
 from transpiler.parser import Parser
-from transpiler.interpreter import Interpreter
+from transpiler.interpreter import Interpreter, InterpreterError
 from tests.test_interpreter_utils import capture_output
 
 def run_prompt(src: str):
@@ -48,6 +48,16 @@ class TestVars(unittest.TestCase):
         '''
         interp, out = run_prompt(src)
         self.assertIn("process called with input=data.csv", out)
+
+    def test_unknown_variable_is_error(self):
+        src = 'if mdoe == "fast" { do "ok"; }'
+        with self.assertRaises(InterpreterError):
+            run_prompt(src)
+
+    def test_assign_without_var_is_error(self):
+        src = 'count = 5;'
+        with self.assertRaises(InterpreterError):
+            run_prompt(src)
 
 
 if __name__ == "__main__":

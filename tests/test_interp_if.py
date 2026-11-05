@@ -38,6 +38,8 @@ class TestIf(unittest.TestCase):
 
     def test_if_complex_condition(self):
         src = """
+        var retries = 2;
+        var mode = "fast";
         if retries != 3 and mode == "fast" {
             do "pass";
         } else {

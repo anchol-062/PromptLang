@@ -25,8 +25,6 @@ class Interpreter:
         self.env: Dict[str, Any] = {}
         # tool registry: action_name -> callable(**kwargs)
         self.tools: Dict[str, Callable[..., Any]] = {}
-        # For tests, default values (can be removed later)
-        self._load_default_env()
 
     def _load_default_env(self):
         # Default test env; tests may override with set_var()
@@ -119,6 +117,10 @@ class Interpreter:
 
     # Assignment to existing variable
     def _exec_assignment(self, node: Assignment):
+        if node.name not in self.env:
+            raise InterpreterError(
+                f"Cannot assign to '{node.name}' before declaring it with 'var'"
+            )
         value = node.value
         if isinstance(value, (Literal, Identifier, BinaryExpression)):
             value_eval = self._eval_expression(value)
@@ -134,9 +136,9 @@ class Interpreter:
         if isinstance(node, Identifier):
             name = node.name
             # variable lookup precedence: env -> name as string
-            if name in self.env:
-                return self.env[name]
-            return name
+            if name not in self.env:
+                raise InterpreterError(f"Unknown variable '{name}'")
+            return self.env[name]
         if isinstance(node, BinaryExpression):
             return self._eval_binary(node)
         raise InterpreterError(f"Unknown expression node: {type(node)}")
