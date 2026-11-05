@@ -18,18 +18,39 @@ from transpiler.ast_nodes import (
 class InterpreterError(Exception):
     pass
 
+class Scope:
+    def __init__(self, parent=None):
+        self.vars: Dict[str, Any] = {}   # this notepad's own variables
+        self.parent = parent             # notepad to check next (None = global)
+
+    def declare(self, name: str, value: Any):
+        self.vars[name] = value          # `var x = ...` writes to THIS notepad
+
+    def lookup(self, name: str):
+        if name in self.vars:
+            return self.vars[name]
+        if self.parent is not None:
+            return self.parent.lookup(name)   # not here? ask the parent
+        raise InterpreterError(f"Unknown variable '{name}'")
+
+    def assign(self, name: str, value: Any):
+        if name in self.vars:
+            self.vars[name] = value
+        elif self.parent is not None:
+            self.parent.assign(name, value)
+        else:
+            raise InterpreterError(
+                f"Cannot assign to '{name}' before declaring it with 'var'"
+            )
+
 
 class Interpreter:
     def __init__(self):
-        # simple environment for variables (identifiers -> values)
-        self.env: Dict[str, Any] = {}
+        # the global notepad, plus a pointer to whichever notepad is in use now
+        self.global_scope = Scope()
+        self.scope = self.global_scope
         # tool registry: action_name -> callable(**kwargs)
         self.tools: Dict[str, Callable[..., Any]] = {}
-
-    def _load_default_env(self):
-        # Default test env; tests may override with set_var()
-        self.env.setdefault("retries", 2)
-        self.env.setdefault("mode", "fast")
 
     # Tool registration
     def register_tool(self, name: str, fn: Callable[..., Any]):
@@ -112,21 +133,18 @@ class Interpreter:
         else:
             # If parser stored a raw literal, accept as-is
             value_eval = value
-        self.env[node.name] = value_eval
+        self.scope.declare(node.name, value_eval)
         return None
 
     # Assignment to existing variable
     def _exec_assignment(self, node: Assignment):
-        if node.name not in self.env:
-            raise InterpreterError(
-                f"Cannot assign to '{node.name}' before declaring it with 'var'"
-            )
+        
         value = node.value
         if isinstance(value, (Literal, Identifier, BinaryExpression)):
             value_eval = self._eval_expression(value)
         else:
             value_eval = value
-        self.env[node.name] = value_eval
+        self.scope.assign(node.name, value_eval)
         return None
 
     # Expression evaluator
@@ -134,11 +152,7 @@ class Interpreter:
         if isinstance(node, Literal):
             return node.value
         if isinstance(node, Identifier):
-            name = node.name
-            # variable lookup precedence: env -> name as string
-            if name not in self.env:
-                raise InterpreterError(f"Unknown variable '{name}'")
-            return self.env[name]
+            return self.scope.lookup(node.name)
         if isinstance(node, BinaryExpression):
             return self._eval_binary(node)
         raise InterpreterError(f"Unknown expression node: {type(node)}")
@@ -169,7 +183,11 @@ class Interpreter:
 
     # Utilities
     def set_var(self, name: str, value: Any):
-        self.env[name] = value
+        self.global_scope.declare(name, value)
 
     def get_var(self, name: str):
-        return self.env.get(name)
+        try:
+            return self.scope.lookup(name)
+        except InterpreterError:
+            return None
+        
