@@ -93,3 +93,20 @@ class IfStatement(ASTNode):
     condition: Expression
     then_body: List[ASTNode]
     else_body: Optional[List[ASTNode]] = None
+
+# -------------------------------
+# Functions
+# -------------------------------
+@dataclass
+class FunctionDef(ASTNode):
+    """Definition: func name(param1, param2) { ... }"""
+    name: str
+    params: List[str]       # parameter names, e.g. ["name"]
+    body: List[ASTNode]     # statements inside the braces
+
+
+@dataclass
+class FunctionCall(ASTNode):
+    """Call used as a statement: name(arg1, arg2);"""
+    name: str
+    args: List[Any]         # expression nodes, e.g. [Literal("Jayed")]

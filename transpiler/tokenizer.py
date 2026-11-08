@@ -54,7 +54,9 @@ class Tokenizer:
             (r"\{", "LBRACE"),
             (r"\}", "RBRACE"),
             (r";", "SEMICOLON"),
-            (r",", "COMMA"),
+             (r",", "COMMA"),
+            (r"\(", "LPAREN"),
+            (r"\)", "RPAREN"),
 
             # Keywords
             (r"do\b", "DO"),
@@ -63,6 +65,7 @@ class Tokenizer:
             (r"else\b", "ELSE"),
             (r"repeat\b", "REPEAT"),
             (r"var\b", "VAR"),
+            (r"func\b", "FUNC"),
             (r"true\b", "TRUE"),
             (r"false\b", "FALSE"),
 

@@ -11,6 +11,8 @@ from transpiler.ast_nodes import (
     IfStatement,
     VarStatement,
     Assignment,
+    FunctionDef,
+    FunctionCall,
 )
 
 class Parser:
@@ -55,6 +57,9 @@ class Parser:
 
         if tok.type == "VAR":
             return self.parse_var_declaration()
+
+        if tok.type == "FUNC":
+            return self.parse_function_def()
 
         # assignment without 'var': IDENTIFIER ASSIGN ...
         if tok.type == "IDENTIFIER":
@@ -172,6 +177,24 @@ class Parser:
         value = self.parse_expression()
         self.tokens.expect("SEMICOLON")
         return Assignment(name=name, value=value)
+
+    # -----------------------------------------------------
+    # FUNC definition: func name(a, b) { ... }
+    # -----------------------------------------------------
+    def parse_function_def(self):
+        self.tokens.expect("FUNC")
+        name = self.tokens.expect("IDENTIFIER").value
+        self.tokens.expect("LPAREN")
+
+        params = []
+        if self.tokens.peek().type != "RPAREN":
+            params.append(self.tokens.expect("IDENTIFIER").value)
+            while self.tokens.match("COMMA"):
+                params.append(self.tokens.expect("IDENTIFIER").value)
+
+        self.tokens.expect("RPAREN")
+        body = self.parse_block()
+        return FunctionDef(name=name, params=params, body=body)
 
     # ------------------------------------------------------
     # Expression Parsing (recursive descent)
