@@ -61,12 +61,16 @@ class Parser:
         if tok.type == "FUNC":
             return self.parse_function_def()
 
-        # assignment without 'var': IDENTIFIER ASSIGN ...
+         # IDENTIFIER followed by '=' is an assignment, by '(' is a call
         if tok.type == "IDENTIFIER":
             # lookahead safely
             next_idx = self.tokens.current + 1
-            if next_idx < len(self.tokens.tokens) and self.tokens.tokens[next_idx].type == "ASSIGN":
-                return self.parse_assignment()
+            if next_idx < len(self.tokens.tokens):
+                next_type = self.tokens.tokens[next_idx].type
+                if next_type == "ASSIGN":
+                    return self.parse_assignment()
+                if next_type == "LPAREN":
+                    return self.parse_function_call()
 
         raise SyntaxError(
             f"Unexpected token '{tok.type}' at line {tok.line}, col {tok.col}"
@@ -195,6 +199,24 @@ class Parser:
         self.tokens.expect("RPAREN")
         body = self.parse_block()
         return FunctionDef(name=name, params=params, body=body)
+
+    
+    # -----------------------------------------------------
+    # Function call statement: name(arg1, arg2);
+    # -----------------------------------------------------
+    def parse_function_call(self):
+        name = self.tokens.expect("IDENTIFIER").value
+        self.tokens.expect("LPAREN")
+
+        args = []
+        if self.tokens.peek().type != "RPAREN":
+            args.append(self.parse_expression())
+            while self.tokens.match("COMMA"):
+                args.append(self.parse_expression())
+
+        self.tokens.expect("RPAREN")
+        self.tokens.expect("SEMICOLON")
+        return FunctionCall(name=name, args=args)
 
     # ------------------------------------------------------
     # Expression Parsing (recursive descent)

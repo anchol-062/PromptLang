@@ -12,6 +12,8 @@ from transpiler.ast_nodes import (
     IfStatement,
     VarStatement,
     Assignment,
+    FunctionDef,
+    FunctionCall,
 )
 
 
@@ -51,6 +53,8 @@ class Interpreter:
         self.scope = self.global_scope
         # tool registry: action_name -> callable(**kwargs)
         self.tools: Dict[str, Callable[..., Any]] = {}
+        # function registry: function name -> its FunctionDef (the recipe card)
+        self.functions: Dict[str, FunctionDef] = {}
 
     # Tool registration
     def register_tool(self, name: str, fn: Callable[..., Any]):
@@ -75,6 +79,10 @@ class Interpreter:
             return self._exec_var(node)
         if isinstance(node, Assignment):
             return self._exec_assignment(node)
+        if isinstance(node, FunctionDef):
+            return self._exec_function_def(node)
+        if isinstance(node, FunctionCall):
+            return self._exec_function_call(node)
         raise InterpreterError(f"Unknown statement type: {type(node)}")
 
     # DoStatement
@@ -147,6 +155,39 @@ class Interpreter:
         self.scope.assign(node.name, value_eval)
         return None
 
+    # Function definition: store the recipe card, don't run it
+    def _exec_function_def(self, node: FunctionDef):
+        self.functions[node.name] = node
+        return None
+
+    # Function call: fresh notepad, run the body, throw the notepad away
+    def _exec_function_call(self, node: FunctionCall):
+        func = self.functions.get(node.name)
+        if func is None:
+            raise InterpreterError(f"Unknown function '{node.name}'")
+        if len(node.args) != len(func.params):
+            raise InterpreterError(
+                f"Function '{node.name}' expects {len(func.params)} "
+                f"argument(s), got {len(node.args)}"
+            )
+
+        # work out the argument values using the caller's notepad
+        arg_values = [self._eval_expression(arg) for arg in node.args]
+
+        # new private notepad; its parent is the global notepad
+        local = Scope(parent=self.global_scope)
+        for param, value in zip(func.params, arg_values):
+            local.declare(param, value)
+
+        saved_scope = self.scope
+        self.scope = local
+        try:
+            for stmt in func.body:
+                self._exec_statement(stmt)
+        finally:
+            self.scope = saved_scope   # always switch back, even after an error
+        return None
+    
     # Expression evaluator
     def _eval_expression(self, node):
         if isinstance(node, Literal):
@@ -190,4 +231,3 @@ class Interpreter:
             return self.scope.lookup(name)
         except InterpreterError:
             return None
-        
