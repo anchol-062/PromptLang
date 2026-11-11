@@ -21,21 +21,36 @@ class InterpreterError(Exception):
     pass
 
 class Scope:
+    """
+    A symbol table: maps variable names to values for one region of code.
+
+    Scopes form a chain through `parent`. The global scope has no parent.
+    Each function call gets a new scope whose parent is the global scope,
+    so a function sees its own variables first, then global ones, but
+    never the variables of whoever called it.
+    """
+
     def __init__(self, parent=None):
-        self.vars: Dict[str, Any] = {}   # this notepad's own variables
-        self.parent = parent             # notepad to check next (None = global)
+        self.vars: Dict[str, Any] = {}   # variables declared in this scope
+        self.parent = parent             # next scope to search; None = global
 
     def declare(self, name: str, value: Any):
-        self.vars[name] = value          # `var x = ...` writes to THIS notepad
+        """`var name = value;` always creates the variable in THIS scope."""
+        self.vars[name] = value
 
     def lookup(self, name: str):
+        """Return a variable's value, searching this scope, then its parents."""
         if name in self.vars:
             return self.vars[name]
         if self.parent is not None:
-            return self.parent.lookup(name)   # not here? ask the parent
+            return self.parent.lookup(name)
         raise InterpreterError(f"Unknown variable '{name}'")
 
     def assign(self, name: str, value: Any):
+        """
+        `name = value;` (no `var`) updates an EXISTING variable, wherever it
+        lives in the chain. Assigning to a name never declared is an error.
+        """
         if name in self.vars:
             self.vars[name] = value
         elif self.parent is not None:
@@ -48,12 +63,13 @@ class Scope:
 
 class Interpreter:
     def __init__(self):
-        # the global notepad, plus a pointer to whichever notepad is in use now
+        # global_scope holds top-level variables; self.scope always points to
+        # the scope currently in use (global, or a function call's own scope)
         self.global_scope = Scope()
         self.scope = self.global_scope
         # tool registry: action_name -> callable(**kwargs)
         self.tools: Dict[str, Callable[..., Any]] = {}
-        # function registry: function name -> its FunctionDef (the recipe card)
+        # function registry: function name -> its FunctionDef node
         self.functions: Dict[str, FunctionDef] = {}
 
     # Tool registration
@@ -155,12 +171,14 @@ class Interpreter:
         self.scope.assign(node.name, value_eval)
         return None
 
-    # Function definition: store the recipe card, don't run it
+    # Function definition: register the function by name; the body runs
+    # only when the function is called
     def _exec_function_def(self, node: FunctionDef):
         self.functions[node.name] = node
         return None
 
-    # Function call: fresh notepad, run the body, throw the notepad away
+    # Function call: create a new local scope, bind parameters to argument
+    # values, run the body in that scope, then restore the caller's scope
     def _exec_function_call(self, node: FunctionCall):
         func = self.functions.get(node.name)
         if func is None:
@@ -171,10 +189,11 @@ class Interpreter:
                 f"argument(s), got {len(node.args)}"
             )
 
-        # work out the argument values using the caller's notepad
+        # evaluate arguments in the CALLER's scope, before switching scopes
         arg_values = [self._eval_expression(arg) for arg in node.args]
 
-        # new private notepad; its parent is the global notepad
+        # the local scope's parent is the global scope (not the caller's
+        # scope), so a function can never read its caller's local variables
         local = Scope(parent=self.global_scope)
         for param, value in zip(func.params, arg_values):
             local.declare(param, value)
