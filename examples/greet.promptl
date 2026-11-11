@@ -1,0 +1,19 @@
+// examples/greet.promptl
+// A first PromptLang program: define a function once, call it many times.
+//
+// Run it from the repo's top-level folder with:
+//     python -m transpiler.run examples/greet.promptl
+
+// A global variable: every function can read it.
+var greeting = "Hello";
+
+// Define a function named greet with one parameter, `name`.
+// Defining it does NOT run it; the body runs only when greet(...) is called.
+func greet(name) {
+    // `name` exists only inside this call; it disappears when the call ends.
+    do "greet" with word = greeting, person = name;
+}
+
+// Call the function. Each call gets its own fresh `name`.
+greet("Maya");
+greet("Omar");
