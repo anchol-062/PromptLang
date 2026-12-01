@@ -107,6 +107,11 @@ python -m transpiler.main examples/hello_world.promptl
 ```
 -->
 
-## Contributing
+## Credits
 
-Contributions are welcome!
+PromptLang was built in two phases:
+
+- **Phase 1** (tokenizer, parser, interpreter core): Ahmed Rabbi
+- **Phase 2** (strict variables, comparison operators, scopes, user-defined functions, the command-line runner, tests, and documentation): Tasmia Ahmed
+
+This repository is a public copy of the project. The original work is licensed under the MIT License, Copyright (c) 2025 Ahmed Rabbi; see [LICENSE](LICENSE).
