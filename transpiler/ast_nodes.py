@@ -109,4 +109,12 @@ class FunctionDef(ASTNode):
 class FunctionCall(ASTNode):
     """Call used as a statement: name(arg1, arg2);"""
     name: str
-    args: List[Any]         # expression nodes, e.g. [Literal("Jayed")]
+    args: List[Any]         # expression nodes, e.g. [Literal("Tasmia")]
+
+# -------------------------------
+# LLM call
+# -------------------------------
+@dataclass
+class AskExpression(Expression):
+    """ask "prompt"  -> sends the prompt to an LLM; the value is the reply text."""
+    prompt: Expression      # usually a Literal string, but any expression works

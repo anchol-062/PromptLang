@@ -66,6 +66,7 @@ class Tokenizer:
             (r"repeat\b", "REPEAT"),
             (r"var\b", "VAR"),
             (r"func\b", "FUNC"),
+            (r"ask\b", "ASK"),        # ask "prompt" -> send prompt to an LLM
             (r"true\b", "TRUE"),
             (r"false\b", "FALSE"),
 

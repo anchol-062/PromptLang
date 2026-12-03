@@ -13,6 +13,7 @@ from transpiler.ast_nodes import (
     Assignment,
     FunctionDef,
     FunctionCall,
+    AskExpression,
 )
 
 class Parser:
@@ -272,6 +273,13 @@ class Parser:
 
         if tok.type == "IDENTIFIER":
             return Identifier(self.tokens.advance().value)
+
+        # ask "prompt": the prompt is one primary value (a string or a
+        # variable), so `ask "hi" == x` compares the REPLY with x
+        if tok.type == "ASK":
+            self.tokens.advance()
+            prompt = self.parse_primary()
+            return AskExpression(prompt)
 
         raise SyntaxError(
             f"Unexpected token in expression: '{tok.type}' "
